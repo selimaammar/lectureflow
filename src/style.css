@@ -568,8 +568,11 @@ footer p:last-child {
   max-height: calc(100vh - 40px);
   overflow-y: auto;
 }
-.source-panel p {
+.source-panel p,
+.source-text {
   white-space: pre-wrap;
+  tab-size: 4;
+  overflow-wrap: anywhere;
 }
 .source-panel h2 {
   margin-bottom: 12px;

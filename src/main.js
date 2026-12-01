@@ -1,4 +1,6 @@
 import "./style.css";
+import { pageText } from "./pdf-text.js";
+import { generateWithOpenAI } from "./generation.js";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
@@ -29,6 +31,7 @@ const state = {
   notice: "",
   error: "",
   query: "",
+  aiStatus: null,
   processing: false,
   uploading: false,
   failed: false,
@@ -40,6 +43,7 @@ const state = {
   quizAnswers: {},
   quizChecked: false,
 };
+let activeGeneration = null;
 let generation = 0,
   uploadRun = 0;
 const icons = {
@@ -82,7 +86,7 @@ function setup() {
   }
 }
 function shell() {
-  return `<div class="shell"><aside class="sidebar"><a class="brand" href="./" aria-label="LectureFlow home">${icon("book")}<span>LectureFlow</span></a><nav aria-label="Main navigation">${button(icon("layers") + "Course workspace", "home")}${button(icon("search") + "Search notes", "search")}</nav><hr><p class="nav-label">Courses</p><nav aria-label="Courses">${courses.map((c) => button(icon("course") + c, "course", "course-button " + (state.course === c ? "selected" : ""), `data-course="${c}" aria-current="${state.course === c ? "page" : "false"}"`)).join("")}</nav><a class="scenario-link" href="./scenarios.html">▸ Test scenarios</a></aside><div class="main"><header class="breadcrumb">My workspace <span>/</span> <strong>${esc(state.course)}</strong></header><main class="content" id="main-content"><div id="messages" aria-live="polite">${state.error ? `<div class="alert error" role="alert">${esc(state.error)}</div>` : ""}${state.notice ? `<div class="alert success" role="status">${esc(state.notice)}</div>` : ""}</div>${view()}</main><footer>Sample prototype for learning and educational purposes only. Not for commercial use or commercial testing.<span class="reconstruction">V1 reconstruction from Output C · session-only data · no live AI/OCR</span></footer></div></div><dialog class="modal" id="modal"></dialog>`;
+  return `<div class="shell"><aside class="sidebar"><a class="brand" href="./" aria-label="LectureFlow home">${icon("book")}<span>LectureFlow</span></a><nav aria-label="Main navigation">${button(icon("layers") + "Course workspace", "home")}${button(icon("search") + "Search notes", "search")}</nav><hr><p class="nav-label">Courses</p><nav aria-label="Courses">${courses.map((c) => button(icon("course") + c, "course", "course-button " + (state.course === c ? "selected" : ""), `data-course="${c}" aria-current="${state.course === c ? "page" : "false"}"`)).join("")}</nav><a class="scenario-link" href="./scenarios.html">▸ Test scenarios</a></aside><div class="main"><header class="breadcrumb">My workspace <span>/</span> <strong>${esc(state.course)}</strong></header><main class="content" id="main-content"><div id="messages" aria-live="polite">${state.error ? `<div class="alert error" role="alert">${esc(state.error)}</div>` : ""}${state.notice ? `<div class="alert success" role="status">${esc(state.notice)}</div>` : ""}</div>${view()}</main><footer>Sample prototype for learning and educational purposes only. Not for commercial use or commercial testing.<span class="reconstruction">V2 · OpenAI for uploaded PDFs · session-only data · no OCR</span></footer></div></div><dialog class="modal" id="modal"></dialog>`;
 }
 function view() {
   if (state.view === "create") return createView();
@@ -114,15 +118,15 @@ function createView() {
     )
     .join(
       "",
-    )}</select><label for="upload">Or upload a PDF</label><input type="file" id="upload" accept=".pdf,application/pdf" ${state.processing ? "disabled" : ""}><p class="muted">Text-based PDF, up to 10,000,000 bytes. Files stay in this browser session.</p>${state.uploading ? '<p role="status">Reading PDF…</p>' : ""}${state.source ? `<p class="source-selected">Selected: ${esc(state.source.name)}</p>` : ""}<fieldset ${state.processing ? "disabled" : ""}><legend>Output options</legend><label class="check"><input type="checkbox" name="summary" ${state.summary ? "checked" : ""}>Brief summary</label><label class="check"><input type="checkbox" name="detailed" ${state.detailed ? "checked" : ""}>Detailed notes</label></fieldset><p class="muted">${state.source?.fixture ? "Prepared example from L01. Review the draft against the source." : "Other PDFs produce labelled excerpts, not AI summaries. No OCR."}</p>${state.processing ? `<div class="alert" role="status">Processing your lecture… Please wait.</div>${button("Cancel", "cancel-processing", "secondary")}` : state.failed ? `<div class="alert error" role="alert">Processing failed. Your selection is preserved. Retry or cancel to return to the form.</div><div class="actions">${button("Retry", "retry", "primary")}${button("Cancel", "cancel-processing", "secondary")}</div>` : `<button class="primary" type="submit" ${state.uploading ? "disabled" : ""}>Generate draft</button>`}</form>`;
+    )}</select><label for="upload">Or upload a PDF</label><input type="file" id="upload" accept=".pdf,application/pdf" ${state.processing ? "disabled" : ""}><p class="muted">Text-based PDF, up to 10,000,000 bytes. PDF text is sent to OpenAI when you generate notes. The PDF file itself stays in this browser session.</p>${state.uploading ? '<p role="status">Reading PDF…</p>' : ""}${state.source ? `<p class="source-selected">Selected: ${esc(state.source.name)}</p>` : ""}<fieldset ${state.processing ? "disabled" : ""}><legend>Output options</legend><label class="check"><input type="checkbox" name="summary" ${state.summary ? "checked" : ""}>Brief summary</label><label class="check"><input type="checkbox" name="detailed" ${state.detailed ? "checked" : ""}>Detailed notes</label></fieldset><p class="muted">${state.source?.fixture ? "Prepared example from L01. Review the draft against the source." : "OpenAI writes a brief and study notes from your PDF text. Check the result against the lecture; diagrams and scanned pages are not interpreted."}</p>${!state.source?.fixture ? `<p class="muted">${state.aiStatus === null ? "Checking AI configuration…" : state.aiStatus.configured ? `OpenAI configured · ${esc(state.aiStatus.model)}` : "OpenAI is not configured. Follow the README setup to enable generation, or try a prepared sample scenario."}</p>` : ""}${state.processing ? `<div class="alert" role="status">${state.source?.fixture ? "Preparing the sample draft…" : "OpenAI is generating your notes…"} Please wait.</div>${button("Cancel", "cancel-processing", "secondary")}` : state.failed ? `<div class="alert error" role="alert">Processing failed. Your selection is preserved. Retry or cancel to return to the form.</div><div class="actions">${button("Retry", "retry", "primary")}${button("Cancel", "cancel-processing", "secondary")}</div>` : `<button class="primary" type="submit" ${state.uploading ? "disabled" : ""}>Generate draft</button>`}</form>`;
 }
 function sourceHTML(source) {
-  return `<h2>${esc(source.name)}</h2><p class="muted">${source.fixture ? "Prepared fictional fixture · L01, P1–P3" : source.kind === "authored" ? "Authored distractor fixture; not a claim from the lecture." : "Text extracted locally from the selected PDF. Figures and scanned text are not interpreted."}</p>${source.pages.map((p, i) => `<section id="source-p${i + 1}"><h3>${source.fixture ? "P" : "Page "}${i + 1}</h3><p>${esc(p)}</p></section>`).join("")}`;
+  return `<h2>${esc(source.name)}</h2><p class="muted">${source.fixture ? "Prepared fictional fixture · L01, P1–P3" : source.kind === "authored" ? "Authored distractor fixture; not a claim from the lecture." : "Text extracted locally from the selected PDF. Figures and scanned text are not interpreted."}</p>${source.pages.map((p, i) => `<section id="source-p${i + 1}"><h3>${source.fixture ? "P" : "Page "}${i + 1}</h3><p class="source-text">${esc(p)}</p></section>`).join("")}`;
 }
 function draftView() {
   const d = state.draft,
     saved = state.view === "note";
-  return `<div class="page-heading"><div><h1>${saved ? esc(d.title) : "Review your draft"}</h1><p class="muted">${esc(d.course)} · ${d.source.fixture ? "Prepared example" : d.source.kind === "authored" ? "Authored fixture" : "Extracted passages"} · ${flagCount(d)} to review</p></div><div class="actions">${button(state.sourceOpen ? "Close source" : "View source", "toggle-source", "secondary")}${saved ? button("Export", "export", "primary") : ""}</div></div><div class="layout-two ${state.sourceOpen ? "source-visible" : ""}"><div class="editor"><p class="muted">Check each section against the lecture. Keep, edit, or remove content before saving.</p>${d.sections.map((s, i) => `<section class="section-card ${s.removed ? "removed" : ""}"><div class="section-heading"><h2>${esc(s.heading)}</h2>${s.removed ? "" : `<span class="badge">${s.flag ? "Needs review" : "Reviewed"}</span>`}</div>${s.removed ? `<p>Content removed.</p>${button("Undo", "undo", "secondary", `data-index="${i}" aria-label="Undo removal of ${esc(s.heading)}"`)}` : `<label class="sr-only" for="section-${i}">${esc(s.heading)}</label><textarea id="section-${i}" data-section="${i}" rows="${s.text.length > 300 ? 5 : 3}">${esc(s.text)}</textarea><p class="muted">Source: ${esc(s.ref)}</p><div class="actions">${button("Check source", "check-source", "text-button", `data-index="${i}"`)}${button(s.flag ? "Mark reviewed" : "Mark for review", "review", "secondary", `data-index="${i}"`)}${button("Remove", "remove", "text-button", `data-index="${i}" aria-label="Remove ${esc(s.heading)}"`)}</div>`}</section>`).join("")}<form id="save-form" class="form-panel" novalidate><label for="note-title">Note title</label><input id="note-title" value="${esc(d.title)}" placeholder="Name your reviewed notes" aria-describedby="title-help"><p id="title-help" class="muted">1–100 characters after trimming. Saved under ${esc(d.course)}.</p><div class="actions"><button class="primary" type="submit">${d.id ? "Save changes" : "Save note"}</button>${button("Back to workspace", "leave-editor", "secondary")}${saved ? button("Create practice quiz", "make-quiz", "secondary") : ""}</div></form></div>${state.sourceOpen ? `<aside class="source-panel" aria-label="Lecture source">${sourceHTML(d.source)}</aside>` : ""}</div>`;
+  return `<div class="page-heading"><div><h1>${saved ? esc(d.title) : "Review your draft"}</h1><p class="muted">${esc(d.course)} · ${d.source.fixture ? "Prepared example" : d.source.kind === "authored" ? "Authored fixture" : `OpenAI · ${esc(d.generation?.model || "generated notes")}`} · ${flagCount(d)} to review</p></div><div class="actions">${button(state.sourceOpen ? "Close source" : "View source", "toggle-source", "secondary")}${saved ? button("Export", "export", "primary") : ""}</div></div><div class="layout-two ${state.sourceOpen ? "source-visible" : ""}"><div class="editor"><p class="muted">Check each section against the lecture. Keep, edit, or remove content before saving.</p>${d.sections.map((s, i) => `<section class="section-card ${s.removed ? "removed" : ""}"><div class="section-heading"><h2>${esc(s.heading)}</h2>${s.removed ? "" : `<span class="badge">${s.flag ? "Needs review" : "Reviewed"}</span>`}</div>${s.removed ? `<p>Content removed.</p>${button("Undo", "undo", "secondary", `data-index="${i}" aria-label="Undo removal of ${esc(s.heading)}"`)}` : `<label class="sr-only" for="section-${i}">${esc(s.heading)}</label><textarea id="section-${i}" data-section="${i}" rows="${Math.min(14, Math.max(3, s.text.split("\n").length + 1, Math.ceil(s.text.length / 85)))}">${esc(s.text)}</textarea><p class="muted">Source: ${esc(s.ref)}</p><div class="actions">${button("Check source", "check-source", "text-button", `data-index="${i}"`)}${button(s.flag ? "Mark reviewed" : "Mark for review", "review", "secondary", `data-index="${i}"`)}${button("Remove", "remove", "text-button", `data-index="${i}" aria-label="Remove ${esc(s.heading)}"`)}</div>`}</section>`).join("")}<form id="save-form" class="form-panel" novalidate><label for="note-title">Note title</label><input id="note-title" value="${esc(d.title)}" placeholder="Name your reviewed notes" aria-describedby="title-help"><p id="title-help" class="muted">1–100 characters after trimming. Saved under ${esc(d.course)}.</p><div class="actions"><button class="primary" type="submit">${d.id ? "Save changes" : "Save note"}</button>${button("Back to workspace", "leave-editor", "secondary")}${saved ? button("Create practice quiz", "make-quiz", "secondary") : ""}</div></form></div>${state.sourceOpen ? `<aside class="source-panel" aria-label="Lecture source">${sourceHTML(d.source)}</aside>` : ""}</div>`;
 }
 function searchView() {
   const query = state.query.toLowerCase().trim(),
@@ -226,6 +230,8 @@ function navigate(view) {
   syncEditor();
   if (state.view === "create" && view !== "create") {
     generation++;
+    activeGeneration?.abort();
+    activeGeneration = null;
     uploadRun++;
     state.processing = false;
     state.uploading = false;
@@ -256,23 +262,26 @@ async function readPDF(file) {
       isEvalSupported: false,
       useSystemFonts: true,
     }).promise;
-    const pages = [];
+    const pages = [],
+      pageLayouts = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i),
         text = await page.getTextContent();
-      pages.push(
-        text.items
-          .map((it) => it.str || "")
-          .join(" ")
-          .replace(/\s+/g, " ")
-          .trim(),
-      );
+      const layout = pageText(text, page.getViewport({ scale: 1 }));
+      pages.push(layout.text);
+      pageLayouts.push(layout);
     }
     if (!pages.some((p) => p.trim()))
       throw Error(
         "No extractable text found. Choose a text-based PDF; OCR is not available.",
       );
-    return { id: crypto.randomUUID(), name: file.name, pages, fixture: false };
+    return {
+      id: crypto.randomUUID(),
+      name: file.name,
+      pages,
+      pageLayouts,
+      fixture: false,
+    };
   } catch (e) {
     if (e.message.startsWith("No extractable")) throw e;
     throw Error(
@@ -305,7 +314,7 @@ async function upload(file, folder = false) {
     }
   }
 }
-function generate() {
+async function generate() {
   if (state.processing || state.uploading) return;
   if (!state.source)
     return announceError("Choose a lecture or upload a PDF before generating.");
@@ -315,23 +324,56 @@ function generate() {
   state.processing = true;
   state.failed = false;
   const run = ++generation;
+  const source = state.source;
+  const controller = new AbortController();
+  activeGeneration = controller;
   render();
-  setTimeout(() => {
-    if (run !== generation) return;
-    state.processing = false;
-    if (failureRequested && !state.failedOnce) {
-      state.failed = true;
-      state.failedOnce = true;
-      render();
-      return;
+  try {
+    let draft;
+    if (source.fixture) {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      if (run !== generation) return;
+      if (failureRequested && !state.failedOnce) {
+        state.failedOnce = true;
+        throw new Error(
+          "Simulated processing failure. Your selection is preserved.",
+        );
+      }
+      draft = makeDraft(source, state.summary, state.detailed);
+    } else {
+      const result = await generateWithOpenAI(
+        source,
+        state.summary,
+        state.detailed,
+        controller.signal,
+      );
+      draft = {
+        id: null,
+        title: "",
+        source: clone(source),
+        sections: result.sections,
+        generation: result.generation,
+      };
     }
-    state.draft = makeDraft(state.source, state.summary, state.detailed);
+    if (run !== generation) return;
+    state.draft = draft;
     state.draft.course = state.courseChoice;
     state.course = state.courseChoice;
     state.sourceOpen = false;
     state.view = "draft";
-    render();
-  }, 650);
+  } catch (error) {
+    if (run !== generation || error.name === "AbortError") return;
+    state.failed = true;
+    state.error =
+      error.message ||
+      "Could not generate notes. Your PDF is still selected; try again.";
+  } finally {
+    if (run === generation) {
+      state.processing = false;
+      activeGeneration = null;
+      render();
+    }
+  }
 }
 function save() {
   syncEditor();
@@ -514,6 +556,8 @@ function action(a, data) {
   if (a === "retry") generate();
   if (a === "cancel-processing") {
     generation++;
+    activeGeneration?.abort();
+    activeGeneration = null;
     state.processing = false;
     state.failed = false;
     state.notice = "Processing cancelled. Your selection is preserved.";
@@ -590,3 +634,14 @@ function action(a, data) {
 }
 setup();
 render();
+
+fetch("./api/status")
+  .then((response) => (response.ok ? response.json() : Promise.reject()))
+  .then((status) => {
+    state.aiStatus = status;
+    if (state.view === "create") render();
+  })
+  .catch(() => {
+    state.aiStatus = { configured: false };
+    if (state.view === "create") render();
+  });

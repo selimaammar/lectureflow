@@ -46,29 +46,7 @@ export function makeDraft(source, summary = true, detailed = true) {
       flag: true,
     });
   } else {
-    const passages = source.pages
-      .map((text, i) => ({ text, ref: `${source.name}, page ${i + 1}` }))
-      .filter((p) => p.text.trim());
-    if (summary)
-      sections.push({
-        id: "summary",
-        heading: "Brief excerpt",
-        text: passages[0].text.slice(0, 700),
-        ref: passages[0].ref,
-        flag: true,
-      });
-    if (detailed)
-      passages
-        .slice(0, 8)
-        .forEach((p, i) =>
-          sections.push({
-            id: `p${i}`,
-            heading: `Source excerpt ${i + 1}`,
-            text: p.text.slice(0, 1600),
-            ref: p.ref,
-            flag: true,
-          }),
-        );
+    throw new Error("Uploaded PDFs require OpenAI generation.");
   }
   return {
     id: null,

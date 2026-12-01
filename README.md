@@ -12,7 +12,7 @@ cd lectureflow
 npm ci
 ```
 
-Copy `.env.example` to `.env` and set `OPENAI_API_KEY` to your key. Keep `.env` private; it is excluded from Git. `OPENAI_MODEL` selects the model (default: `gpt-6.1-terra`). You can also set these as server environment variables.
+Copy `.env.example` to `.env` and set `OPENAI_API_KEY` to your key. Keep `.env` private; it is excluded from Git. `OPENAI_MODEL` selects the model (default: `gpt-6-luna`). You can also set these as server environment variables.
 
 ```sh
 npm run dev

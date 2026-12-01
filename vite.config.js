@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => {
     server.middlewares.use(
       createAiMiddleware({
         apiKey: process.env.OPENAI_API_KEY || env.OPENAI_API_KEY,
-        model: process.env.OPENAI_MODEL || env.OPENAI_MODEL || "gpt-6.1-terra",
+        model: process.env.OPENAI_MODEL || env.OPENAI_MODEL || "gpt-6-luna",
       }),
     );
   };

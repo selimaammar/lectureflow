@@ -533,13 +533,13 @@ async function generate(input, apiKey, model, fetchImpl, signal) {
 /** Connect middleware for the Vite dev and preview servers. No API key enters client code. */
 export function createAiMiddleware({
   apiKey,
-  model = "gpt-6.1-terra",
+  model = "gpt-6-luna",
   fetchImpl = fetch,
   timeoutMs = 60_000,
 } = {}) {
   const key = typeof apiKey === "string" ? apiKey.trim() : "";
   const selectedModel =
-    typeof model === "string" && model.trim() ? model.trim() : "gpt-6.1-terra";
+    typeof model === "string" && model.trim() ? model.trim() : "gpt-6-luna";
   const deadline =
     Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 60_000;
   let active = false;

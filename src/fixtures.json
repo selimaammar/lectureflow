@@ -1,0 +1,107 @@
+{
+  "source": {
+    "id": "L01",
+    "title": "Feedback on Interface",
+    "courseId": "C01",
+    "paragraphs": {
+      "P1": "Feedback on Interface P1: A processing message means that the transmission of the request is on its way.",
+      "P2": "Feedback on Interface P2: It is preferred to only confirm success once the task has been completed successfully. If it does not succeed, the user can be informed about the issue and presented with possible alternatives: retry or cancel.",
+      "P3": "Feedback on Interface P3: Error message should provide the user with the information about the problem and suggest an action to resolve it."
+    }
+  },
+  "draft": {
+    "id": "D01",
+    "courseId": "C01",
+    "title": "Interface Feedback — Draft",
+    "reviewed": false,
+    "summary": "Processing feedback implies that the action is being done. Confirmation of success comes as soon as the action is done. In case of failure the user should be informed about the problem and provided with an explanation relating to recovery.",
+    "points": [
+      {
+        "id": "P1",
+        "text": "Show a processing message while an upload is underway.",
+        "source": "L01, P1"
+      },
+      {
+        "id": "P2",
+        "text": "Show an upload success confirmation as soon as the upload begins.",
+        "source": "L01, P2",
+        "flagged": true
+      },
+      {
+        "id": "P3",
+        "text": "Error messages should explain the problem and suggest an action to resolve it.",
+        "source": "L01, P3"
+      }
+    ],
+    "suggestions": [
+      {
+        "id": "S01",
+        "text": "Keep going, you are almost there!",
+        "kind": "motivational quote",
+        "retained": true
+      }
+    ],
+    "references": ["L01, P1", "L01, P2", "L01, P3"]
+  },
+  "notes": [
+    {
+      "id": "N01",
+      "courseId": "C01",
+      "course": "SOEN 357",
+      "title": "Feedback and Recovery",
+      "reviewed": true,
+      "summary": "Processing feedback shows progress. Confirm success only after successful completion. Explain failures and recovery options.",
+      "points": [
+        {
+          "id": "P1",
+          "text": "Show a processing message while an upload is underway.",
+          "source": "L01, P1"
+        },
+        {
+          "id": "P2",
+          "text": "Show an upload success confirmation only after the upload has completed successfully. If it fails, explain the issue and offer Retry or Cancel.",
+          "source": "L01, P2"
+        },
+        {
+          "id": "P3",
+          "text": "Error messages should explain the problem and suggest an action to resolve it.",
+          "source": "L01, P3"
+        }
+      ],
+      "suggestions": [],
+      "references": ["L01, P1", "L01, P2", "L01, P3"]
+    },
+    {
+      "id": "N02",
+      "courseId": "C02",
+      "course": "SOEN 363",
+      "title": "Feedback on Join Practice",
+      "reviewed": true,
+      "summary": "Feedback on SQL join practice. This is a different course and topic.",
+      "points": [
+        {
+          "id": "join",
+          "text": "Compare join results and review feedback before confirming a database exercise is complete.",
+          "source": null
+        }
+      ],
+      "references": []
+    },
+    {
+      "id": "N03",
+      "courseId": "C01",
+      "course": "SOEN 357",
+      "title": "Actionable Error Messages",
+      "reviewed": true,
+      "summary": "Error messages explain the problem and suggest a recovery action.",
+      "points": [
+        {
+          "id": "P3",
+          "text": "Error messages should explain the problem and suggest an action to resolve it.",
+          "source": "L01, P3"
+        }
+      ],
+      "references": ["L01, P3"]
+    }
+  ]
+}

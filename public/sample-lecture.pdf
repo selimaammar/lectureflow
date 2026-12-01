@@ -1,0 +1,51 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 775  >>
+stream
+BT
+/F1 11 Tf
+14 TL
+48 792 Td
+(Source L01 - Feedback on Interface) Tj
+T* () Tj
+T* (Feedback on Interface P1: A processing message means that the transmission of the) Tj
+T* (request is on its way.) Tj
+T* () Tj
+T* (Feedback on Interface P2: It is preferred to only confirm success once the task has) Tj
+T* (been completed successfully. If it does not succeed, the user can be informed about) Tj
+T* (the issue and presented with possible alternatives: retry or cancel.) Tj
+T* () Tj
+T* (Feedback on Interface P3: Error message should provide the user with the) Tj
+T* (information about the problem and suggest an action to resolve it.) Tj
+T* () Tj
+T* (Fictional test fixture authored from the Phase 2 report.) Tj
+T* (No live AI, OCR, or participant results are represented.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000000317 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1144
+%%EOF

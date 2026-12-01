@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>LectureFlow · Sample scenarios</title>
+    <style>
+      body {
+        font: 18px/1.6 system-ui;
+        max-width: 780px;
+        margin: 40px auto;
+        padding: 20px;
+        color: #16343b;
+        background: #f3f7f8;
+      }
+      a {
+        color: #086e72;
+        display: inline-block;
+        padding: 14px;
+      }
+      li {
+        margin: 14px 0;
+      }
+      h1 {
+        line-height: 1.2;
+      }
+      a:focus-visible {
+        outline: 3px solid #ae6400;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sample scenarios</h1>
+    <p>
+      Open a fresh starting state using fictional lecture material. Each link
+      resets the current session.
+    </p>
+    <ol>
+      <li><a href="./?scenario=T1">T1 — Create a draft from L01</a></li>
+      <li><a href="./?scenario=T2">T2 — Review, correct and save D01</a></li>
+      <li><a href="./?scenario=T3">T3 — Find information in saved notes</a></li>
+      <li>
+        <a href="./?scenario=T4">T4 — Preview reviewed notes as Markdown</a>
+      </li>
+      <li>
+        <a href="./?scenario=recovery&failure=once"
+          >Recover from a processing failure</a
+        >
+      </li>
+    </ol>
+    <p>
+      <a href="./sample-lecture.pdf" download>Download sample lecture PDF</a>
+    </p>
+    <p>
+      V1 reconstruction. No live AI or OCR. State resets on refresh; Markdown
+      export is simulated.
+    </p>
+    <a href="./">Open empty workspace</a>
+  </body>
+</html>

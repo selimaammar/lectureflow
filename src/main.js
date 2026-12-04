@@ -29,6 +29,7 @@ const state = {
   source: null,
   sourceOpen: false,
   notice: "",
+  saveFeedback: null,
   error: "",
   query: "",
   aiStatus: null,
@@ -86,7 +87,7 @@ function setup() {
   }
 }
 function shell() {
-  return `<div class="shell"><aside class="sidebar"><a class="brand" href="./" aria-label="LectureFlow home">${icon("book")}<span>LectureFlow</span></a><nav aria-label="Main navigation">${button(icon("layers") + "Course workspace", "home")}${button(icon("search") + "Search notes", "search")}</nav><hr><p class="nav-label">Courses</p><nav aria-label="Courses">${courses.map((c) => button(icon("course") + c, "course", "course-button " + (state.course === c ? "selected" : ""), `data-course="${c}" aria-current="${state.course === c ? "page" : "false"}"`)).join("")}</nav><a class="scenario-link" href="./scenarios.html">▸ Test scenarios</a></aside><div class="main"><header class="breadcrumb">My workspace <span>/</span> <strong>${esc(state.course)}</strong></header><main class="content" id="main-content"><div id="messages" aria-live="polite">${state.error ? `<div class="alert error" role="alert">${esc(state.error)}</div>` : ""}${state.notice ? `<div class="alert success" role="status">${esc(state.notice)}</div>` : ""}</div>${view()}</main><footer>Sample prototype for learning and educational purposes only. Not for commercial use or commercial testing.<span class="reconstruction">V2 · OpenAI for uploaded PDFs · session-only data · no OCR</span></footer></div></div><dialog class="modal" id="modal"></dialog>`;
+  return `<div class="shell"><aside class="sidebar"><a class="brand" href="./" aria-label="LectureFlow home">${icon("book")}<span>LectureFlow</span></a><nav aria-label="Main navigation">${button(icon("layers") + "Course workspace", "home")}${button(icon("search") + "Search notes", "search")}</nav><hr><p class="nav-label">Courses</p><nav aria-label="Courses">${courses.map((c) => button(icon("course") + c, "course", "course-button " + (state.course === c ? "selected" : ""), `data-course="${c}" aria-current="${state.course === c ? "page" : "false"}"`)).join("")}</nav><a class="scenario-link" href="./scenarios.html">▸ Test scenarios</a></aside><div class="main"><header class="breadcrumb">My workspace <span>/</span> <strong>${esc(state.course)}</strong></header><main class="content" id="main-content"><div id="messages" aria-live="polite">${state.error ? `<div class="alert error" role="alert">${esc(state.error)}</div>` : ""}${state.notice ? `<div class="alert success" role="status">${esc(state.notice)}</div>` : ""}</div>${view()}</main><footer>Sample prototype for learning and educational purposes only. Not for commercial use or commercial testing.<span class="reconstruction">V3 · OpenAI for uploaded PDFs · session-only data · no OCR</span></footer></div></div><dialog class="modal" id="modal"></dialog>`;
 }
 function view() {
   if (state.view === "create") return createView();
@@ -123,10 +124,17 @@ function createView() {
 function sourceHTML(source) {
   return `<h2>${esc(source.name)}</h2><p class="muted">${source.fixture ? "Prepared fictional fixture · L01, P1–P3" : source.kind === "authored" ? "Authored distractor fixture; not a claim from the lecture." : "Text extracted locally from the selected PDF. Figures and scanned text are not interpreted."}</p>${source.pages.map((p, i) => `<section id="source-p${i + 1}"><h3>${source.fixture ? "P" : "Page "}${i + 1}</h3><p class="source-text">${esc(p)}</p></section>`).join("")}`;
 }
+function saveFeedbackHTML() {
+  const feedback = state.saveFeedback;
+  if (!feedback) return "";
+  const role = feedback.type === "error" ? "alert" : "status";
+  return `<p id="save-feedback" class="alert ${feedback.type}" role="${role}" tabindex="-1">${esc(feedback.text)}</p>`;
+}
+
 function draftView() {
   const d = state.draft,
     saved = state.view === "note";
-  return `<div class="page-heading"><div><h1>${saved ? esc(d.title) : "Review your draft"}</h1><p class="muted">${esc(d.course)} · ${d.source.fixture ? "Prepared example" : d.source.kind === "authored" ? "Authored fixture" : `OpenAI · ${esc(d.generation?.model || "generated notes")}`} · ${flagCount(d)} to review</p></div><div class="actions">${button(state.sourceOpen ? "Close source" : "View source", "toggle-source", "secondary")}${saved ? button("Export", "export", "primary") : ""}</div></div><div class="layout-two ${state.sourceOpen ? "source-visible" : ""}"><div class="editor"><p class="muted">Check each section against the lecture. Keep, edit, or remove content before saving.</p>${d.sections.map((s, i) => `<section class="section-card ${s.removed ? "removed" : ""}"><div class="section-heading"><h2>${esc(s.heading)}</h2>${s.removed ? "" : `<span class="badge">${s.flag ? "Needs review" : "Reviewed"}</span>`}</div>${s.removed ? `<p>Content removed.</p>${button("Undo", "undo", "secondary", `data-index="${i}" aria-label="Undo removal of ${esc(s.heading)}"`)}` : `<label class="sr-only" for="section-${i}">${esc(s.heading)}</label><textarea id="section-${i}" data-section="${i}" rows="${Math.min(14, Math.max(3, s.text.split("\n").length + 1, Math.ceil(s.text.length / 85)))}">${esc(s.text)}</textarea><p class="muted">Source: ${esc(s.ref)}</p><div class="actions">${button("Check source", "check-source", "text-button", `data-index="${i}"`)}${button(s.flag ? "Mark reviewed" : "Mark for review", "review", "secondary", `data-index="${i}"`)}${button("Remove", "remove", "text-button", `data-index="${i}" aria-label="Remove ${esc(s.heading)}"`)}</div>`}</section>`).join("")}<form id="save-form" class="form-panel" novalidate><label for="note-title">Note title</label><input id="note-title" value="${esc(d.title)}" placeholder="Name your reviewed notes" aria-describedby="title-help"><p id="title-help" class="muted">1–100 characters after trimming. Saved under ${esc(d.course)}.</p><div class="actions"><button class="primary" type="submit">${d.id ? "Save changes" : "Save note"}</button>${button("Back to workspace", "leave-editor", "secondary")}${saved ? button("Create practice quiz", "make-quiz", "secondary") : ""}</div></form></div>${state.sourceOpen ? `<aside class="source-panel" aria-label="Lecture source">${sourceHTML(d.source)}</aside>` : ""}</div>`;
+  return `<div class="page-heading"><div><h1>${saved ? esc(d.title) : "Review your draft"}</h1><p class="muted">${esc(d.course)} · ${d.source.fixture ? "Prepared example" : d.source.kind === "authored" ? "Authored fixture" : `OpenAI · ${esc(d.generation?.model || "generated notes")}`} · ${flagCount(d)} to review</p></div><div class="actions">${button(state.sourceOpen ? "Close source" : "View source", "toggle-source", "secondary")}${saved ? button("Export", "export", "primary") : ""}</div></div><div class="layout-two ${state.sourceOpen ? "source-visible" : ""}"><div class="editor"><p class="muted">Check each section against the lecture. Keep, edit, or remove content before saving.</p>${d.sections.map((s, i) => `<section class="section-card ${s.removed ? "removed" : ""}"><div class="section-heading"><h2>${esc(s.heading)}</h2>${s.removed ? "" : `<span class="badge">${s.flag ? "Needs review" : "Reviewed"}</span>`}</div>${s.removed ? `<p>Content removed.</p>${button("Undo", "undo", "secondary", `data-index="${i}" aria-label="Undo removal of ${esc(s.heading)}"`)}` : `<label class="sr-only" for="section-${i}">${esc(s.heading)}</label><textarea id="section-${i}" data-section="${i}" rows="${Math.min(14, Math.max(3, s.text.split("\n").length + 1, Math.ceil(s.text.length / 85)))}">${esc(s.text)}</textarea><p class="muted">Source: ${esc(s.ref)}</p><div class="actions">${button("Check source", "check-source", "text-button", `data-index="${i}"`)}${button(s.flag ? "Mark reviewed" : "Mark for review", "review", "secondary", `data-index="${i}"`)}${button("Remove", "remove", "text-button", `data-index="${i}" aria-label="Remove ${esc(s.heading)}"`)}</div>`}</section>`).join("")}<form id="save-form" class="form-panel" novalidate><label for="note-title">Note title</label><input id="note-title" required value="${esc(d.title)}" placeholder="Name your reviewed notes" ${state.saveFeedback?.field === "title" ? 'aria-invalid="true" aria-describedby="title-help save-feedback"' : 'aria-describedby="title-help"' }><p id="title-help" class="muted">1–100 characters after trimming. Saved under ${esc(d.course)} for this session.</p>${saveFeedbackHTML()}<div class="actions"><button class="primary" type="submit">${d.id ? "Save changes" : "Save note"}</button>${button("Back to workspace", "leave-editor", "secondary")}${saved ? button("Create practice quiz", "make-quiz", "secondary") : ""}</div></form></div>${state.sourceOpen ? `<aside class="source-panel" aria-label="Lecture source">${sourceHTML(d.source)}</aside>` : ""}</div>`;
 }
 function searchView() {
   const query = state.query.toLowerCase().trim(),
@@ -194,6 +202,7 @@ function render() {
     document.getElementById(focus).focus();
 }
 function clearMessages() {
+  state.saveFeedback = null;
   state.error = "";
   state.notice = "";
 }
@@ -375,25 +384,43 @@ async function generate() {
     }
   }
 }
+function showSaveFeedback(type, text, field) {
+  clearMessages();
+  state.saveFeedback = { type, text, field };
+  render();
+  const message = document.querySelector("#save-feedback");
+  const target = field === "title" ? document.querySelector("#note-title") : message;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "nearest" });
+  message.scrollIntoView({ block: "nearest" });
+}
+
+function clearSaveFeedbackOnEdit() {
+  if (!state.saveFeedback) return;
+  state.saveFeedback = null;
+  document.querySelector("#save-feedback")?.remove();
+  const title = document.querySelector("#note-title");
+  title.removeAttribute("aria-invalid");
+  title.setAttribute("aria-describedby", "title-help");
+}
+
 function save() {
   syncEditor();
   const d = state.draft,
     title = d.title.trim();
-  if (!title || title.length > 100)
-    return announceError(
-      "Enter a note title with 1–100 characters. Your draft is preserved.",
-    );
+  if (!title)
+    return showSaveFeedback("error", "Enter a title to save your note.", "title");
+  if (title.length > 100)
+    return showSaveFeedback("error", "Shorten the title to 100 characters or fewer.", "title");
   if (!d.sections.some((s) => !s.removed && s.text.trim()))
-    return announceError("Keep at least one nonempty section before saving.");
+    return showSaveFeedback("error", "Keep at least one section with text, then save again.");
   d.title = title;
   if (!d.id) d.id = crypto.randomUUID();
   const ix = state.notes.findIndex((n) => n.id === d.id);
   if (ix >= 0) state.notes[ix] = clone(d);
   else state.notes.push(clone(d));
   state.view = "note";
-  clearMessages();
-  state.notice = `Saved “${title}” under ${d.course}.`;
-  render();
+  showSaveFeedback("success", `Saved “${title}” under ${d.course}.`);
 }
 function exportNote() {
   syncEditor();
@@ -495,6 +522,7 @@ function bind() {
   document.querySelectorAll("[data-section]").forEach((el) =>
     el.addEventListener("input", (e) => {
       const s = state.draft.sections[Number(e.target.dataset.section)];
+      clearSaveFeedbackOnEdit();
       s.text = e.target.value;
       s.flag = true;
       e.target.closest(".section-card").querySelector(".badge").textContent =
@@ -506,7 +534,10 @@ function bind() {
   );
   document
     .querySelector("#note-title")
-    ?.addEventListener("input", (e) => (state.draft.title = e.target.value));
+    ?.addEventListener("input", (e) => {
+      clearSaveFeedbackOnEdit();
+      state.draft.title = e.target.value;
+    });
   document
     .querySelectorAll("#quiz-form input")
     .forEach((el) =>
